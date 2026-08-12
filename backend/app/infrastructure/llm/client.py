@@ -16,6 +16,14 @@ class LLMClient(BaseLLMProvider):
         self.gemini_key = os.getenv("GEMINI_API_KEY", settings.GEMINI_API_KEY)
         self.openai_key = os.getenv("OPENAI_API_KEY", settings.OPENAI_API_KEY)
 
+    def _sanitize_output(self, text: str) -> str:
+        if not text:
+            return ""
+        # Clean bracketed instruction prefixes like [You are an expert AI...]
+        cleaned = re.sub(r'^\[You are [^\]]+\]\s*', '', text, flags=re.IGNORECASE)
+        cleaned = re.sub(r'^\s*\[System Instruction:[^\]]+\]\s*', '', cleaned, flags=re.IGNORECASE)
+        return cleaned.strip()
+
     async def generate_completion(self, prompt: str, system_instruction: Optional[str] = None) -> str:
         # 1. Primary: Groq API Call (Llama-3.3-70b-versatile)
         if self.groq_key:
@@ -33,8 +41,8 @@ class LLMClient(BaseLLMProvider):
                 payload = {
                     "model": self.groq_model,
                     "messages": messages,
-                    "temperature": 0.3,
-                    "max_tokens": 3000
+                    "temperature": 0.2,
+                    "max_tokens": 3500
                 }
 
                 async with httpx.AsyncClient(timeout=45.0) as client:
@@ -43,7 +51,7 @@ class LLMClient(BaseLLMProvider):
                         data = resp.json()
                         choices = data.get("choices", [])
                         if choices and "message" in choices[0]:
-                            return choices[0]["message"]["content"]
+                            return self._sanitize_output(choices[0]["message"]["content"])
                     else:
                         logger.error(f"Groq API HTTP Error {resp.status_code}: {resp.text}")
             except Exception as err:
@@ -65,7 +73,7 @@ class LLMClient(BaseLLMProvider):
                         if candidates and "content" in candidates[0]:
                             parts = candidates[0]["content"].get("parts", [])
                             if parts and "text" in parts[0]:
-                                return parts[0]["text"]
+                                return self._sanitize_output(parts[0]["text"])
             except Exception as err:
                 logger.error(f"Gemini API Call Failed: {err}")
 
@@ -82,12 +90,12 @@ class LLMClient(BaseLLMProvider):
                 async with httpx.AsyncClient(timeout=30.0) as client:
                     resp = await client.post(url, headers=headers, json={"model": "gpt-4o-mini", "messages": messages})
                     if resp.status_code == 200:
-                        return resp.json()["choices"][0]["message"]["content"]
+                        return self._sanitize_output(resp.json()["choices"][0]["message"]["content"])
             except Exception as err:
                 logger.error(f"OpenAI API Call Failed: {err}")
 
         # 4. Fallback Synthesizer
-        return self._smart_code_synthesizer(prompt)
+        return self._sanitize_output(self._smart_code_synthesizer(prompt))
 
     def _smart_code_synthesizer(self, prompt: str) -> str:
         prompt_lower = prompt.lower()

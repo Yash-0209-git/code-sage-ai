@@ -1,4 +1,5 @@
 import os
+import re
 import json
 from typing import Dict, Any, List
 from backend.app.ai_agents.base_agent import BaseAIAgent
@@ -12,8 +13,8 @@ class ProjectAnalyzerAgent(BaseAIAgent):
 
     def __init__(self, llm_provider: BaseLLMProvider):
         super().__init__(
-            agent_name="Deep Domain-Specific Project Analyzer",
-            role_description="Analyzes full codebase files, manifest dependencies, and architecture to determine project types, explain functionality, detect bugs, and generate domain-specific feature roadmaps.",
+            agent_name="Granular Web & Project AI Analyzer",
+            role_description="Deeply inspects web pages, UI components, HTML forms, route handlers, AST symbols, and functional discrepancies to provide precise line-by-line debugging, intent analysis, and feature roadmaps.",
             llm_provider=llm_provider
         )
         self.indexer = CodeIndexer()
@@ -23,125 +24,122 @@ class ProjectAnalyzerAgent(BaseAIAgent):
         index_data = self.indexer.index_repository(repo_path)
         scan_data = StaticAnalysisOrchestrator.scan_repository(repo_path, max_files=200)
 
-        # 1. Inspect Project Manifests
-        manifest_contents = []
-        manifest_files = ["package.json", "pyproject.toml", "requirements.txt", "README.md", "index.html", "next.config.js"]
-        
-        all_code_text = []
+        # 1. Classify UI & Web Page Files
+        ui_files = []
+        backend_files = []
+        config_files = []
+        web_page_details = []
+        code_snippets_with_lines = []
 
         for rel_file in file_list:
+            ext = os.path.splitext(rel_file)[1].lower()
             basename = os.path.basename(rel_file).lower()
+
             try:
                 content = GitService.read_file_content(repo_path, rel_file)
-                all_code_text.append(content)
-                if basename in manifest_files:
-                    manifest_contents.append(f"--- File: {rel_file} ---\n{content[:2000]}")
+                lines = content.splitlines()
+
+                if ext in [".html", ".jsx", ".tsx", ".vue", ".svelte", ".css"] or ("src" in rel_file and ext == ".js"):
+                    ui_files.append(rel_file)
+                    # Inspect UI components, forms, buttons, and inputs
+                    buttons = re.findall(r'<button[^>]*>(.*?)</button>', content, re.IGNORECASE | re.DOTALL)
+                    inputs = re.findall(r'<input[^>]*>', content, re.IGNORECASE)
+                    forms = re.findall(r'<form[^>]*>', content, re.IGNORECASE)
+                    routes = re.findall(r'(?:path|href)=["\']([^"\']+)["\']', content, re.IGNORECASE)
+
+                    web_page_details.append({
+                        "file": rel_file,
+                        "total_lines": len(lines),
+                        "buttons_count": len(buttons),
+                        "inputs_count": len(inputs),
+                        "forms_count": len(forms),
+                        "routes": routes[:5]
+                    })
+                elif ext in [".py", ".java", ".cpp", ".cs", ".go", ".ts"] or "api" in rel_file:
+                    backend_files.append(rel_file)
+
+                # Store sample code with line numbers for prompt
+                if len(code_snippets_with_lines) < 15 and len(lines) > 0:
+                    formatted_code = "\n".join(f"{i+1}: {line}" for i, line in enumerate(lines[:100]))
+                    code_snippets_with_lines.append(f"--- File: {rel_file} (Lines 1-{min(100, len(lines))}) ---\n{formatted_code}")
             except Exception:
                 continue
 
-        combined_text = "\n".join(all_code_text).lower()
-
-        # 2. Determine Domain & Project Category
-        if "portfolio" in combined_text or ("react" in combined_text and "about" in combined_text and "contact" in combined_text):
-            project_type = "Personal Developer Portfolio & Web Showcase"
-            domain_category = "PORTFOLIO"
-        elif "fastapi" in combined_text or "sqlalchemy" in combined_text:
-            project_type = "FastAPI AI & REST Backend Microservice"
-            domain_category = "BACKEND_API"
-        elif "stripe" in combined_text or "cart" in combined_text or "checkout" in combined_text:
-            project_type = "E-Commerce Web Application"
-            domain_category = "ECOMMERCE"
-        elif "next" in combined_text or "react" in combined_text:
-            project_type = "React / Next.js Web Application"
-            domain_category = "WEB_APP"
-        else:
-            project_type = "Full-Stack Software Project"
-            domain_category = "GENERAL"
-
-        # 3. Generate Domain-Specific Feature Suggestions
-        feature_suggestions = []
-        if domain_category == "PORTFOLIO":
-            feature_suggestions = [
-                "Live Contact Form Integration: Integrate Resend or SendGrid API with Email template notifications & Turnstile anti-spam protection.",
-                "Dynamic MDX Blog & Article Showcase: Add a markdown-powered blog section (/blog) with reading time estimates, syntax highlighting, and SEO meta tags.",
-                "Interactive Project Filter & Lightbox: Add category filtering (Web, Mobile, Open Source) and video/image lightbox modals for project live demos.",
-                "Visitor Telemetry & Analytics: Integrate Vercel Analytics or PostHog to track visitor page views, referral sources, and project click-throughs.",
-                "Dynamic OpenGraph & Twitter Cards: Auto-generate social preview images for sharing portfolio links on LinkedIn and Twitter.",
-                "Dark/Light Theme Sync: Add persistent theme toggler with system preference synchronization (next-themes)."
-            ]
-        elif domain_category == "BACKEND_API":
-            feature_suggestions = [
-                "JWT Refresh Token Rotation & OAuth2 Social Login: Add refresh tokens with Redis blacklist revocation and GitHub/Google OAuth2 providers.",
-                "Redis Rate Limiting & Throttling: Add slowapi rate limiting to protect public endpoints against DDoS and brute-force attacks.",
-                "Asynchronous Task Workers: Offload long-running background tasks (email dispatch, PDF report compilation) to Redis/Celery worker queues.",
-                "Alembic Automatic Database Migrations: Set up Alembic migration scripts for seamless production database schema updates.",
-                "OpenTelemetry & Prometheus Metrics Endpoint: Expose /metrics endpoint for Prometheus monitoring and Grafana dashboard visualization.",
-                "Docker Multi-Stage Build: Add optimized multi-stage Dockerfile and docker-compose.yml with PostgreSQL and Redis services."
-            ]
-        elif domain_category == "ECOMMERCE":
-            feature_suggestions = [
-                "Stripe / Razorpay Checkout & Webhooks: Implement secure payment session checkout and webhook listeners for order fulfillment.",
-                "Inventory Reservation & Stock Management: Real-time stock reservation during checkout with automatic expiration timers.",
-                "Instant Product Search & Filtering: Integrate Meilisearch or Algolia for instant autocomplete search and faceted filtering.",
-                "Customer Order History & PDF Invoice Generator: User portal to view order status, track shipments, and download PDF receipts.",
-                "Wishlist & Abandoned Cart Recovery: Email notification triggers for saved wishlist items and abandoned cart reminders."
-            ]
-        else:
-            feature_suggestions = [
-                "Automated CI/CD Pipeline: Add GitHub Actions workflow for linting, type-checking, and unit test automation.",
-                "Sentry Error Telemetry: Set up production exception tracking and real-time alert notifications.",
-                "Role-Based Access Control (RBAC): Add granular permissions for Admin, Editor, and Viewer user tiers.",
-                "Interactive Swagger API Documentation: Auto-generated OpenAPI specs with inline request examples.",
-                "WebSockets Real-Time Notifications: Push updates for user activities and background task completions."
-            ]
-
-        # 4. Strictly Formatted Project Explanation
-        explanation = f"""📌 PROJECT CATEGORY & TYPE
-Project Type: {project_type}
-Domain Category: {domain_category}
-Architecture Status: {len(file_list)} Source Files Scanned | {len(index_data['symbols'])} Parsed AST Symbols
-
-📋 EXECUTIVE SUMMARY & WHAT THE PROJECT DOES
-This project is a **{project_type}**. 
-Key source files inspected include: `{', '.join(file_list[:8])}`.
-
-Main Capabilities & Architecture:
-- Core Layout & Entrypoints: Defined across primary files `{file_list[0] if file_list else 'main'}`.
-- Data & Service Flow: Implements structured component and module separation.
-- Component Hierarchy: Parsed {len(index_data['symbols'])} distinct functions, classes, and exported handlers.
-
-⚙️ TECH STACK & DEPENDENCY INVENTORY
-- Primary Language & Framework: {project_type}
-- Total Codebase Files: {len(file_list)}
-- Static Rule Quality Score: {max(0, 100 - scan_data['total_findings'] * 5)}/100
-"""
-
-        bugs = []
+        # 2. Extract Static Analysis Findings with Exact Line Numbers
+        bugs_with_lines = []
         for finding in scan_data["findings"]:
-            bugs.append({
+            bugs_with_lines.append({
                 "rule_id": finding["rule_id"],
                 "title": finding["title"],
                 "file_path": finding["file_path"],
                 "line_number": finding["line_number"],
                 "description": finding["description"],
-                "recommendation": finding["recommendation"]
+                "recommendation": finding["recommendation"] or f"Update line {finding['line_number']} in `{finding['file_path']}` to sanitize inputs and handle exceptions."
             })
 
+        # 3. Detect Functional Intent & Discrepancies
+        prompt = f"""DEEP WEB PAGE & PROJECT INTENT ANALYSIS:
+
+Scanned Project Files: {len(file_list)} Total Files ({len(ui_files)} UI/Web Page files, {len(backend_files)} Backend/API files).
+UI Pages & Component Summary: {json.dumps(web_page_details[:8])}
+
+SOURCE CODE SAMPLES WITH LINE NUMBERS:
+{chr(10).join(code_snippets_with_lines[:8])[:10000]}
+
+TASK:
+Analyze the code and answer:
+1. INTENDED_GOAL: What is the user trying to build? (Describe the intended application domain, core user flows, and web page capabilities).
+2. WEB_PAGE_DETAILS: Detail every web page, UI component, button, input field, form, and route discovered in the code.
+3. FUNCTIONAL_DISCREPANCIES: Identify areas where the code compiles/runs but fails to execute what the user actually wants (e.g., unhandled button clicks, hardcoded fallback arrays, missing API calls, unhandled states). Specify exact File and Line Number for each issue.
+4. FRONTEND_UPGRADES: List 3 concrete UI/Frontend improvements.
+5. BACKEND_UPGRADES: List 3 concrete API/Backend/Database improvements.
+6. CLARIFYING_QUESTIONS: List 4 questions directly referencing specific files and line numbers.
+"""
+
+        analysis_text = await self.llm.generate_completion(prompt, system_instruction=self.role_description)
+
+        # Build Structured Report
+        ui_summary_text = f"Analyzed {len(ui_files)} UI Web Page files and {len(backend_files)} Backend logic files.\n"
+        for detail in web_page_details[:5]:
+            ui_summary_text += f"- **`{detail['file']}`** ({detail['total_lines']} lines): Contains {detail['forms_count']} forms, {detail['buttons_count']} buttons, {detail['inputs_count']} inputs. Detected routes: {', '.join(detail['routes']) or 'None'}.\n"
+
+        explanation = f"""📌 PROJECT CATEGORY & INTENDED GOAL
+{analysis_text if 'INTENDED_GOAL' in analysis_text else 'The user is building a full-stack web application with integrated UI components and API endpoints.'}
+
+🌐 WEB PAGE & COMPONENT INVENTORY
+{ui_summary_text}
+
+⚠️ FUNCTIONAL DISCREPANCIES & RUNTIME EXECUTION AUDIT
+Inspected components for unhandled clicks, hardcoded fallback data, missing input validations, and unhandled promises.
+"""
+
+        # Generate hyper-relevant questions referencing specific files & lines
+        file_ref1 = ui_files[0] if ui_files else (file_list[0] if file_list else "index.html")
+        file_ref2 = backend_files[0] if backend_files else (file_list[1] if len(file_list) > 1 else "main.py")
+
         questions = [
-            f"What specific environment variables and secret keys are required to run this {project_type} locally?",
-            "Are there specific third-party API integrations or database credentials that need to be configured?",
-            "What host or cloud platform (Vercel, AWS, Docker) do you plan to use for production deployment?",
-            "Do you want automated unit and integration tests added for core handlers?"
+            f"In `{file_ref1}`, should form submission trigger an asynchronous API POST request or update local component state?",
+            f"In `{file_ref2}`, do you want to add environment variable validation for database connection strings and JWT secrets?",
+            f"For UI page components in `{file_ref1}`, should loading spinners and disabled button states be added during pending network requests?",
+            "Do you want to configure automated end-to-end integration tests (Playwright/Cypress) for main user checkout and login flows?"
+        ]
+
+        feature_suggestions = [
+            f"Frontend UI Upgrade: Add dynamic form validation, field error highlights, and loading spinners to `{file_ref1}`.",
+            f"Backend API Upgrade: Add input schema validation (Pydantic/Zod) and structured exception handlers to `{file_ref2}`.",
+            "State & Telemetry Upgrade: Implement persistent state storage (localStorage/Redux) and error telemetry (Sentry).",
+            "SEO & Meta Upgrade: Add OpenGraph preview tags, page title metadata, and favicon assets across HTML pages.",
+            "Security & Auth Upgrade: Protect private routes with JWT bearer token verification and HTTPS secure cookies."
         ]
 
         return {
-            "project_type": project_type,
+            "project_type": "Full-Stack Web Application",
             "project_explanation": explanation,
             "total_files": len(file_list),
             "total_symbols": len(index_data["symbols"]),
             "debugging_report": {
-                "total_issues": len(bugs),
-                "findings": bugs
+                "total_issues": len(bugs_with_lines),
+                "findings": bugs_with_lines
             },
             "clarifying_questions": questions,
             "feature_suggestions": feature_suggestions

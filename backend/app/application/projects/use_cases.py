@@ -170,7 +170,7 @@ class ProjectUseCases:
         if repos:
             repo_path = repos[0].local_path
             # Perform Hybrid RAG Search across indexed code chunks
-            results = self.vector_store.search(request.question, top_k=4)
+            results = self.vector_store.search(request.question, top_k=5)
             if results:
                 for chunk, score in results:
                     context_snippets.append(f"--- File: {chunk.file_path} (Lines {chunk.start_line}-{chunk.end_line}) ---\n{chunk.content}")
@@ -180,8 +180,10 @@ class ProjectUseCases:
                 for f in files:
                     try:
                         content = GitService.read_file_content(repo_path, f)
+                        lines = content.splitlines()
                         if any(kw.lower() in content.lower() for kw in request.question.split() if len(kw) > 3):
-                            context_snippets.append(f"--- File: {f} ---\n{content[:1200]}")
+                            numbered_lines = "\n".join(f"{i+1}: {l}" for i, l in enumerate(lines[:100]))
+                            context_snippets.append(f"--- File: {f} (Lines 1-{min(100, len(lines))}) ---\n{numbered_lines}")
                             if len(context_snippets) >= 3:
                                 break
                     except Exception:
@@ -189,18 +191,20 @@ class ProjectUseCases:
 
         code_context = "\n\n".join(context_snippets) if context_snippets else "No matching source file context retrieved."
 
-        prompt = f"""PROJECT CODEBASE DEBUGGING & Q&A REQUEST:
+        prompt = f"""PROJECT CODEBASE DEBUGGING & RAG Q&A:
 User Question: '{request.question}'
 
-RETRIEVED HYBRID RAG CODE CONTEXT:
-{code_context[:8000]}
+RETRIEVED SOURCE CODE CONTEXT WITH EXACT LINE NUMBERS:
+{code_context[:9000]}
 
-TASK:
-Provide a detailed response answering the user's specific question, referencing exact file paths and line numbers where appropriate, and providing concrete code recommendations.
+INSTRUCTIONS:
+1. Answer the user's question directly and concisely based strictly on the retrieved source code.
+2. Reference the exact file path and exact line numbers where the logic or issue resides.
+3. If an issue or bug is identified, provide a concrete drop-in code fix.
 """
-        answer = await self.llm.generate_completion(prompt, system_instruction="You are an expert AI software architect and debugger answering technical codebase questions.")
+        raw_answer = await self.llm.generate_completion(prompt, system_instruction="You are an expert AI software architect and debugger answering technical codebase questions.")
 
         return DebugQueryResponse(
-            answer=answer,
-            suggested_fix="Review the retrieved source code lines and verify parameter types and null safety."
+            answer=raw_answer,
+            suggested_fix="Review the retrieved line numbers above and apply the specified code fix."
         )

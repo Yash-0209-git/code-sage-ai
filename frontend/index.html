@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>code-sage-ai | Deep Codebase AI Analyzer & Project Q&A Engine</title>
+  <title>code-sage-ai | Granular Web Page Inspector, Line-Number Debugger & RAG Engine</title>
   <link rel="stylesheet" href="./styles/globals.css">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -16,23 +16,24 @@
     .nav-links { display: flex; gap: 24px; list-style: none; }
     .nav-links a { color: var(--text-secondary); text-decoration: none; font-size: 0.9rem; font-weight: 500; transition: color 0.2s; }
     .nav-links a:hover, .nav-links a.active { color: var(--text-primary); }
-    .main-content { display: grid; grid-template-columns: 1fr 380px; gap: 24px; padding: 32px; max-width: 1600px; margin: 0 auto; width: 100%; flex: 1; }
+    .main-content { display: grid; grid-template-columns: 1fr 400px; gap: 24px; padding: 32px; max-width: 1650px; margin: 0 auto; width: 100%; flex: 1; }
     .grid-full { grid-column: span 2; }
     .upload-box { border: 2px dashed rgba(59, 130, 246, 0.4); border-radius: var(--radius-lg); padding: 36px 24px; text-align: center; background: rgba(15, 23, 42, 0.6); transition: all 0.2s ease; cursor: pointer; margin-bottom: 24px; }
     .upload-box:hover { border-color: var(--accent-blue); background: rgba(30, 41, 59, 0.8); }
     .upload-icon { font-size: 2.5rem; margin-bottom: 12px; color: var(--accent-blue); }
     .stat-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 24px; }
     .stat-card { padding: 20px; text-align: left; }
-    .stat-val { font-size: 1.5rem; font-weight: 700; margin-top: 4px; color: #fff; }
+    .stat-val { font-size: 1.4rem; font-weight: 700; margin-top: 4px; color: #fff; }
     .stat-lbl { font-size: 0.8rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.05em; }
     .tab-bar { display: flex; gap: 12px; border-bottom: 1px solid var(--border-color); padding-bottom: 12px; margin-bottom: 20px; flex-wrap: wrap; }
     .tab-btn { background: none; border: none; color: var(--text-secondary); padding: 8px 16px; border-radius: var(--radius-sm); font-size: 0.88rem; font-weight: 500; cursor: pointer; transition: all 0.2s; }
     .tab-btn.active { background: rgba(59, 130, 246, 0.15); color: var(--accent-blue); border: 1px solid rgba(59, 130, 246, 0.3); }
-    .finding-item { padding: 16px; margin-bottom: 12px; border-left: 4px solid var(--accent-rose); }
-    .chat-messages { height: 440px; overflow-y: auto; padding: 16px; background: #070a12; border-radius: var(--radius-md); border: 1px solid var(--border-color); display: flex; flex-direction: column; gap: 12px; margin-bottom: 16px; }
-    .chat-msg { padding: 12px 16px; border-radius: 12px; max-width: 90%; font-size: 0.88rem; }
+    .finding-item { padding: 16px; margin-bottom: 16px; border-left: 4px solid var(--accent-rose); background: rgba(244, 63, 94, 0.05); }
+    .code-fix-block { font-family: 'Fira Code', monospace; background: #080c14; padding: 12px; border-radius: var(--radius-sm); border: 1px solid var(--border-color); font-size: 0.82rem; color: var(--accent-emerald); margin-top: 8px; white-space: pre-wrap; word-break: break-all; }
+    .chat-messages { height: 460px; overflow-y: auto; padding: 16px; background: #070a12; border-radius: var(--radius-md); border: 1px solid var(--border-color); display: flex; flex-direction: column; gap: 12px; margin-bottom: 16px; }
+    .chat-msg { padding: 14px 18px; border-radius: 12px; max-width: 92%; font-size: 0.88rem; line-height: 1.55; white-space: pre-line; }
     .chat-msg.user { background: rgba(59, 130, 246, 0.2); border: 1px solid rgba(59, 130, 246, 0.3); align-self: flex-end; color: #fff; }
-    .chat-msg.assistant { background: rgba(255, 255, 255, 0.05); border: 1px solid var(--border-color); align-self: flex-start; color: var(--text-primary); }
+    .chat-msg.assistant { background: rgba(255, 255, 255, 0.04); border: 1px solid var(--border-color); align-self: flex-start; color: var(--text-primary); }
     .input-row { display: flex; gap: 8px; }
     .input-row input { flex: 1; background: #070a12; border: 1px solid var(--border-color); padding: 10px 14px; border-radius: var(--radius-sm); color: #fff; outline: none; }
     .card-list-item { padding: 14px 18px; margin-bottom: 10px; border-radius: var(--radius-md); background: rgba(255, 255, 255, 0.03); border: 1px solid var(--border-color); font-size: 0.9rem; }
@@ -48,10 +49,10 @@
       </a>
       <ul class="nav-links">
         <li><a href="#" class="active">Project Analyzer</a></li>
-        <li><a href="#" onclick="setTab('overview')">Project Explanation</a></li>
-        <li><a href="#" onclick="setTab('debugging')">Debugging</a></li>
-        <li><a href="#" onclick="setTab('suggestions')">Feature Roadmap</a></li>
-        <li><a href="#" onclick="setTab('questions')">AI Questions</a></li>
+        <li><a href="#" onclick="setTab('overview')">Web Pages & Goal</a></li>
+        <li><a href="#" onclick="setTab('debugging')">Line Debugger</a></li>
+        <li><a href="#" onclick="setTab('suggestions')">Feature Upgrades</a></li>
+        <li><a href="#" onclick="setTab('questions')">Code Questions</a></li>
       </ul>
       <div style="display: flex; gap: 12px; align-items: center;">
         <span class="badge badge-low" id="engine-status">Engine Ready</span>
@@ -69,7 +70,7 @@
           <div class="upload-icon">📦</div>
           <h2 style="font-size: 1.2rem; font-weight: 700; color: #fff; margin-bottom: 6px;">Upload Complete Project ZIP Folder</h2>
           <p style="color: var(--text-secondary); font-size: 0.9rem; margin-bottom: 16px;">
-            Upload your project <code>.zip</code> file to extract files, detect project type, explain architecture, and debug issues.
+            Extract Web Pages, UI components, HTML forms, precise line numbers, and functional discrepancies.
           </p>
           <input type="file" id="zip-file-input" accept=".zip" style="display: none;" onchange="handleZipUpload(event)">
           <button class="btn btn-primary" onclick="event.stopPropagation(); document.getElementById('zip-file-input').click()">Select Project ZIP File</button>
@@ -82,12 +83,12 @@
             <div class="stat-val" id="stat-project-name" style="font-size: 1.1rem; word-break: break-all;">No Project Loaded</div>
           </div>
           <div class="glass-card stat-card">
-            <div class="stat-lbl">Project Type</div>
-            <div class="stat-val" id="stat-project-type" style="font-size: 1rem; color: var(--accent-cyan); word-break: break-word;">Waiting for Upload</div>
+            <div class="stat-lbl">Project Domain</div>
+            <div class="stat-val" id="stat-project-type" style="font-size: 0.95rem; color: var(--accent-cyan); word-break: break-word;">Waiting for Upload</div>
           </div>
           <div class="glass-card stat-card">
-            <div class="stat-lbl">Files & Symbols</div>
-            <div class="stat-val" id="stat-files" style="font-size: 1.1rem;">0 Files / 0 Symbols</div>
+            <div class="stat-lbl">Scanned Files & Symbols</div>
+            <div class="stat-val" id="stat-files" style="font-size: 1rem;">0 Files / 0 Symbols</div>
           </div>
           <div class="glass-card stat-card">
             <div class="stat-lbl">Detected Issues</div>
@@ -100,50 +101,50 @@
       <div>
         <div class="glass-card" style="padding: 24px;">
           <div class="tab-bar">
-            <button class="tab-btn active" onclick="setTab('overview')">1. Project Explanation</button>
-            <button class="tab-btn" onclick="setTab('debugging')">2. Debugging & Issues</button>
-            <button class="tab-btn" onclick="setTab('suggestions')">3. Feature Suggestions</button>
-            <button class="tab-btn" onclick="setTab('questions')">4. AI Questions</button>
+            <button class="tab-btn active" onclick="setTab('overview')">1. Web Pages & Goal</button>
+            <button class="tab-btn" onclick="setTab('debugging')">2. Line-by-Line Debugger</button>
+            <button class="tab-btn" onclick="setTab('suggestions')">3. Feature Upgrades</button>
+            <button class="tab-btn" onclick="setTab('questions')">4. Code Questions</button>
           </div>
 
-          <!-- Tab 1: Project Explanation -->
+          <!-- Tab 1: Web Pages & Goal -->
           <div id="tab-overview">
             <div id="type-banner" style="display: none; margin-bottom: 16px;">
-              <span class="badge badge-medium" id="project-type-badge" style="font-size: 0.85rem; padding: 6px 14px;">Project Type: Unspecified</span>
+              <span class="badge badge-medium" id="project-type-badge" style="font-size: 0.85rem; padding: 6px 14px;">Domain Goal: Full-Stack Web Application</span>
             </div>
-            <h3 style="font-size: 1.05rem; font-weight: 600; color: #fff; margin-bottom: 12px;">Project Architecture & Capability Explanation</h3>
+            <h3 style="font-size: 1.05rem; font-weight: 600; color: #fff; margin-bottom: 12px;">Web Pages, UI Components & Domain Goal Breakdown</h3>
             <div id="overview-content" style="font-size: 0.9rem; color: var(--text-secondary); line-height: 1.6; white-space: pre-line;">
-              Upload a project <code>.zip</code> archive above to inspect actual source code contents, framework type, entry points, and component architecture.
+              Upload a project <code>.zip</code> file above to inspect actual UI web page components, routes, forms, buttons, and functional intent discrepancies.
             </div>
           </div>
 
-          <!-- Tab 2: Debugging & Issues -->
+          <!-- Tab 2: Line-by-Line Debugger -->
           <div id="tab-debugging" style="display: none;">
-            <h3 style="font-size: 1.05rem; font-weight: 600; color: #fff; margin-bottom: 12px;">Debugging & Bug Identification</h3>
+            <h3 style="font-size: 1.05rem; font-weight: 600; color: #fff; margin-bottom: 12px;">Precise File & Line Number Debugger</h3>
             <p style="color: var(--text-muted); font-size: 0.85rem; margin-bottom: 16px;">
-              Detected logic bugs, unhandled exceptions, and security vulnerabilities across project source files:
+              Identified bugs, unhandled click handlers, security risks, and line-specific code replacement fixes:
             </p>
             <div id="debugging-content">
               <div style="color: var(--text-muted); font-size: 0.88rem; text-align: center; padding: 24px 0;">No project loaded yet.</div>
             </div>
           </div>
 
-          <!-- Tab 3: Feature Suggestions -->
+          <!-- Tab 3: Feature Upgrades -->
           <div id="tab-suggestions" style="display: none;">
-            <h3 style="font-size: 1.05rem; font-weight: 600; color: #fff; margin-bottom: 12px;">What Else Can Be Implemented? (Feature Roadmap)</h3>
+            <h3 style="font-size: 1.05rem; font-weight: 600; color: #fff; margin-bottom: 12px;">Frontend & Backend Feature Upgrades</h3>
             <p style="color: var(--text-muted); font-size: 0.85rem; margin-bottom: 16px;">
-              Concrete, high-impact features, scalability additions, and architectural recommendations:
+              Targeted feature upgrades for UI components, form validation, and backend endpoint logic:
             </p>
             <div id="suggestions-content">
               <div style="color: var(--text-muted); font-size: 0.88rem; text-align: center; padding: 24px 0;">No project loaded yet.</div>
             </div>
           </div>
 
-          <!-- Tab 4: Clarifying Questions -->
+          <!-- Tab 4: Code Questions -->
           <div id="tab-questions" style="display: none;">
-            <h3 style="font-size: 1.05rem; font-weight: 600; color: #fff; margin-bottom: 12px;">AI Clarifying Questions for Developer</h3>
+            <h3 style="font-size: 1.05rem; font-weight: 600; color: #fff; margin-bottom: 12px;">Code-Grounded Developer Questions</h3>
             <p style="color: var(--text-muted); font-size: 0.85rem; margin-bottom: 16px;">
-              Questions generated by AI to clarify project requirements, environment configs, and design intent:
+              Questions referencing specific files, components, and line numbers:
             </p>
             <div id="questions-content">
               <div style="color: var(--text-muted); font-size: 0.88rem; text-align: center; padding: 24px 0;">No project loaded yet.</div>
@@ -153,23 +154,23 @@
         </div>
       </div>
 
-      <!-- Right Column: Interactive Codebase Chat & Debugger -->
+      <!-- Right Column: Clean Codebase RAG Debugger Chatbot -->
       <div>
         <div class="glass-card" style="padding: 24px; height: 100%;">
           <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px;">
-            <h3 style="font-size: 1rem; font-weight: 600;">Ask Any Question About Project</h3>
-            <span class="badge badge-medium">Deep AI RAG</span>
+            <h3 style="font-size: 1rem; font-weight: 600;">Codebase RAG Chatbot</h3>
+            <span class="badge badge-medium">Line-Numbered RAG</span>
           </div>
 
           <div class="chat-messages" id="chat-box">
             <div class="chat-msg assistant">
-              Hello! Upload your project ZIP file, then ask me <strong>any question</strong> about how your project works, file functions, or how to fix debugging errors!
+              Hello! Upload your project ZIP file, then ask me <strong>any question</strong> about your web pages, routes, or code logic. I will provide precise file paths and line numbers!
             </div>
           </div>
 
           <div class="input-row">
             <input type="text" id="chat-input" placeholder="Ask any question about this project..." onkeydown="if(event.key === 'Enter') sendChatMessage()">
-            <button class="btn btn-primary" onclick="sendChatMessage()">Ask AI</button>
+            <button class="btn btn-primary" onclick="sendChatMessage()">Ask RAG</button>
           </div>
         </div>
       </div>
@@ -221,50 +222,49 @@
       }
 
       document.getElementById("stat-project-name").textContent = "Reading & Analyzing...";
-      document.getElementById("stat-project-type").textContent = "Analyzing Code...";
-      document.getElementById("overview-content").innerHTML = `<div style="color: var(--accent-blue);">Extracting project files, reading source code snippets, detecting frameworks, and generating deep codebase AI explanation...</div>`;
+      document.getElementById("stat-project-type").textContent = "Inspecting UI Web Pages...";
+      document.getElementById("overview-content").innerHTML = `<div style="color: var(--accent-blue);">Extracting ZIP archive, scanning UI components, forms, buttons, and matching line numbers...</div>`;
 
       try {
         const res = await ApiService.uploadZipProject(file);
         activeProjectId = res.project_id;
 
-        // Render Stats & Type
+        // Render Stats & Domain
         document.getElementById("stat-project-name").textContent = res.project_name;
-        document.getElementById("stat-project-type").textContent = res.project_type || "Software Project";
+        document.getElementById("stat-project-type").textContent = res.project_type || "Web Application";
         document.getElementById("stat-files").textContent = `${res.total_files} Files / ${res.total_symbols} Symbols`;
         document.getElementById("stat-issues").textContent = `${res.debugging_report.total_issues} Issues`;
 
-        // Render Type Banner
+        // Render Domain Banner
         document.getElementById("type-banner").style.display = "block";
-        document.getElementById("project-type-badge").textContent = `Project Type: ${res.project_type || 'Software Application'}`;
+        document.getElementById("project-type-badge").textContent = `Domain Goal: ${res.project_type || 'Full-Stack Application'}`;
 
-        // Render Tab 1: Overview
+        // Render Tab 1: Web Pages & Goal
         document.getElementById("overview-content").innerHTML = `
           <div class="glass-card" style="padding: 16px; margin-bottom: 16px; border-left: 4px solid var(--accent-blue);">
-            <strong style="color: #fff; font-size: 1rem;">Project Explanation & Capabilities:</strong>
-            <p style="margin-top: 8px; white-space: pre-line;">${res.project_explanation}</p>
+            <p style="margin-top: 4px; white-space: pre-line;">${res.project_explanation}</p>
           </div>
         `;
 
-        // Render Tab 2: Debugging
+        // Render Tab 2: Line-by-Line Debugger
         const bugHtml = res.debugging_report.findings.length === 0
           ? `<div style="color: var(--accent-emerald);">No critical bugs or vulnerability issues detected!</div>`
           : res.debugging_report.findings.map(b => `
             <div class="glass-card finding-item">
               <div style="display: flex; justify-content: space-between; margin-bottom: 6px;">
-                <strong style="font-size: 0.9rem; color: #fff;">${b.title} (${b.rule_id})</strong>
-                <span class="badge badge-high">${b.file_path}:${b.line_number}</span>
+                <strong style="font-size: 0.92rem; color: #fff;">${b.title} (${b.rule_id})</strong>
+                <span class="badge badge-high">${b.file_path} : Line ${b.line_number}</span>
               </div>
               <p style="font-size: 0.85rem; color: var(--text-secondary); margin-bottom: 6px;">${b.description}</p>
-              <div style="font-size: 0.8rem; color: var(--accent-blue);">Suggested Fix: ${b.recommendation || 'Add parameter validation and error checks.'}</div>
+              <div class="code-fix-block">💡 Concrete Fix (Line ${b.line_number}):\n${b.recommendation || 'Apply null check and input validation.'}</div>
             </div>
           `).join("");
         document.getElementById("debugging-content").innerHTML = bugHtml;
 
-        // Render Tab 3: Feature Suggestions
+        // Render Tab 3: Feature Upgrades
         const suggHtml = res.feature_suggestions.map((s, idx) => `
           <div class="card-list-item">
-            <strong style="color: var(--accent-emerald);">Suggestion ${idx + 1}:</strong> ${s}
+            <strong style="color: var(--accent-emerald);">Upgrade ${idx + 1}:</strong> ${s}
           </div>
         `).join("");
         document.getElementById("suggestions-content").innerHTML = suggHtml;
@@ -298,7 +298,7 @@
         let res;
         if (activeProjectId) {
           res = await ApiService.debugProject(activeProjectId, text);
-          chatBox.innerHTML += `<div class="chat-msg assistant">${res.answer}<br><br><small style="color: var(--accent-emerald);">Suggested Fix: ${res.suggested_fix}</small></div>`;
+          chatBox.innerHTML += `<div class="chat-msg assistant">${res.answer}</div>`;
         } else {
           res = await ApiService.queryChat({ query: text });
           chatBox.innerHTML += `<div class="chat-msg assistant">${res.answer}</div>`;
